@@ -1,0 +1,16 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>경기 확률 예측</title><style>body{font-family:system-ui,sans-serif;margin:0;background:#0f172a;color:#e2e8f0}main{max-width:900px;margin:auto;padding:20px}h1{font-size:28px}.card{background:#1e293b;border-radius:14px;padding:16px;margin:12px 0}.bar{height:10px;background:#334155;border-radius:99px;overflow:hidden;display:flex}.h{background:#38bdf8}.d{background:#94a3b8}.a{background:#f472b6}small{color:#94a3b8}button{padding:8px 14px;border-radius:99px;border:0;margin:4px;cursor:pointer}</style></head><body><main><h1>경기 확률 예측</h1><p>돈을 걸지 않고 승·무·패 확률만 보여줍니다. 확률은 참고용이며 결과를 보장하지 않습니다.</p><div id="filters"></div><p id="meta"></p><div id="list">불러오는 중…</div></main><script>
+const leagues=[["프리미어리그","soccer/eng.1"],["라리가","soccer/esp.1"],["분데스리가","soccer/ger.1"],["세리에 A","soccer/ita.1"],["리그 1","soccer/fra.1"],["챔피언스리그","soccer/uefa.champions"],["NBA","basketball/nba"],["MLB","baseball/mlb"],["NFL","football/nfl"],["NHL","hockey/nhl"]];
+let cur=0;
+function pct(h,d,a){const s=h+d+a;return[h/s*100,d/s*100,a/s*100]}
+async function load(i){cur=i;document.getElementById('list').textContent='불러오는 중…';
+const [name,path]=leagues[i];
+try{const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/${path}/scoreboard`);const j=await r.json();
+document.getElementById('meta').textContent=`${name} · 출처 ESPN · 갱신 ${new Date().toLocaleString('ko-KR')}`;
+document.getElementById('list').innerHTML=(j.events||[]).map(e=>{const c=e.competitions[0],hs=c.competitors.find(x=>x.homeAway==='home'),as=c.competitors.find(x=>x.homeAway==='away');
+const hw=parseInt((hs.records?.[0]?.summary||'0-0').split('-')[0])||0,aw=parseInt((as.records?.[0]?.summary||'0-0').split('-')[0])||0;
+const soccer=path.startsWith('soccer');let[h,d,a]=pct(hw+5,soccer?4:0.01,aw+3);h=Math.min(h,88);
+return `<div class="card"><b>${hs.team.displayName}</b> vs <b>${as.team.displayName}</b><br><small>${new Date(e.date).toLocaleString('ko-KR')} · ${e.status.type.detail} · ${hs.score}-${as.score}</small><p>홈 ${h.toFixed(0)}% ${soccer?`· 무 ${d.toFixed(0)}%`:''} · 원정 ${a.toFixed(0)}%</p><div class="bar"><div class="h" style="width:${h}%"></div><div class="d" style="width:${soccer?d:0}%"></div><div class="a" style="width:${a}%"></div></div></div>`}).join('')||'경기가 없습니다.'}
+catch(e){document.getElementById('list').textContent='데이터를 불러오지 못했습니다.'}}
+document.getElementById('filters').innerHTML=leagues.map((l,i)=>`<button onclick="load(${i})">${l[0]}</button>`).join('');
+load(0);setInterval(()=>load(cur),60000);
+</script></body></html>
